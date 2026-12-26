@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AviX AI</title>
+<style>
+body{margin:0;background:#080d18;color:white;font-family:Arial;padding:16px}
+h1{color:#00e5ff}
+.card{background:#151f32;padding:16px;margin:12px 0;border-radius:12px}
+input,button{padding:12px;margin:5px;border-radius:8px;border:0}
+input{width:85%;background:#26334a;color:white}
+button{background:#00c8d9;color:#00131a;font-weight:bold}
+.value{color:#00e5ff;font-size:23px}
+</style>
+</head>
+<body>
+<h1>AVIX AI</h1>
+<p>Unified Aviator Analysis Dashboard</p>
+<div class="card">
+<h3>Connection Status</h3>
+<p id="net">Checking...</p>
+<h3>Live Round Tracking</h3>
+<p>অনুমোদিত লাইভ ডেটা সংযোগ অপেক্ষমাণ</p>
+</div>
+<div class="card">
+<h3>Multiplier History</h3>
+<input id="mult" type="number" step="0.01" placeholder="Multiplier লিখুন">
+<button onclick="addRound()">Add Round</button>
+<div id="history"></div>
+</div>
+<div class="card">
+<h3>Statistical Analysis</h3>
+<p id="stats">No data</p>
+<p id="signal">পর্যাপ্ত ডেটা নেই</p>
+</div>
+<div class="card">
+<h3>Cryptographic Verification</h3>
+<input id="seed" placeholder="Server seed">
+<input id="expected" placeholder="Expected SHA-256 hash">
+<button onclick="verify()">Verify SHA-256</button>
+<p id="hash"></p>
+</div>
+<div class="card">
+<h3>SHA-512</h3>
+<button onclick="sha512()">Generate SHA-512</button>
+<p id="hash512"></p>
+</div>
+<div class="card">
+<h3>Seed & Nonce</h3>
+<input id="client" placeholder="Client seed">
+<input id="nonce" placeholder="Nonce">
+<p>তথ্য স্থানীয়ভাবে ইনপুট ও বিশ্লেষণ করা যাবে।</p>
+</div>
+<div class="card">
+<h3>Data Import / Export</h3>
+<button onclick="exportData()">Export CSV</button>
+</div>
+<div class="card">
+<h3>Unified Analysis</h3>
+<p>ইতিহাস, পরিসংখ্যান ও ক্রিপ্টোগ্রাফিক ফলাফল এক জায়গায়।</p>
+<p>কোনো পরবর্তী রাউন্ডের নিশ্চিত পূর্বাভাস নয়।</p>
+</div>
+<script>
+let rounds=JSON.parse(localStorage.rounds||"[]");
+function render(){
+history.innerHTML=rounds.map(x=>x+"x").join(" | ");
+if(rounds.length){
+let s=[...rounds].sort((a,b)=>a-b);
+let avg=rounds.reduce((a,b)=>a+b,0)/rounds.length;
+stats.innerText="Rounds: "+rounds.length+" | Average: "+avg.toFixed(2)+"x | Median: "+s[Math.floor(s.length/2)]+"x";
+signal.innerText="এটি অতীত ডেটার সারাংশ, পরবর্তী ফলের সংকেত নয়।";
+}}
+function addRound(){
+let v=Number(mult.value);
+if(v>0){rounds.push(v);localStorage.rounds=JSON.stringify(rounds);mult.value="";render();}
+}
+async function digest(algo,value){
+let b=await crypto.subtle.digest(algo,new TextEncoder().encode(value));
+return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+async function verify(){
+let h=await digest("SHA-256",seed.value);
+hash.innerText=h+"\n"+(h.toLowerCase()===expected.value.trim().toLowerCase()?"Hash matches":"Hash does not match");
+}
+async function sha512(){hash512.innerText=await digest("SHA-512",seed.value);}
+function exportData(){
+let csv="Multiplier\n"+rounds.join("\n");
+let a=document.createElement("a");
+a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+a.download="AviX-history.csv";a.click();
+}
+net.innerText=navigator.onLine?"Internet Connected":"Offline";
+render();
+</script>
+</body>
+</html>
